@@ -1,0 +1,20 @@
+# Generic Router / Firewall Blocklist for Haqu H3 Ultra (Dangbei OS / CVTE)
+# Add these domains / IPs to your router, firewall, or DNS filter if supported.
+
+# --- PCDN control plane & plugin downloaders (com.zhixin.smarthw / com.spctv) ---
+zhixinsmart.com
+dtdcloud.com
+123.57.11.207
+
+# --- OTA & OS log upload ---
+ota.ptqy.gitv.tv
+oslogs.qun7.com
+oslogs.oss-cn-hangzhou.aliyuncs.com
+
+# --- Telemetry, tracking & burying points ---
+otysdktj.tvfuwu.com
+otysdktj.niuaniua.com
+umeng.com
+cpatrk.net
+db-burying-point.cn-shenzhen.log.aliyuncs.com
+dataflow.snm0516.aisee.tv

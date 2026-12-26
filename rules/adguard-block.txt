@@ -1,0 +1,19 @@
+! AdGuardHome / DNS Blocklist for Haqu H3 Ultra (Dangbei OS / CVTE)
+! Blocks PCDN C2, telemetry/tracking, and OTA endpoints.
+
+! --- PCDN C2 (com.zhixin.smarthw / com.spctv) ---
+||zhixinsmart.com^
+||dtdcloud.com^
+
+! --- OTA & OS logs ---
+||ota.ptqy.gitv.tv^
+||oslogs.qun7.com^
+||oslogs.oss-cn-hangzhou.aliyuncs.com^
+
+! --- Telemetry & tracking ---
+||otysdktj.tvfuwu.com^
+||otysdktj.niuaniua.com^
+||umeng.com^
+||cpatrk.net^
+||db-burying-point.cn-shenzhen.log.aliyuncs.com^
+||dataflow.snm0516.aisee.tv^
