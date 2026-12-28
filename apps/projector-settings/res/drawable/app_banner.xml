@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Soft radial glow -->
+    <path
+        android:fillColor="#2563EB"
+        android:fillAlpha="0.26"
+        android:pathData="M160,18 A72,72 0 1,1 159.99,18 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:fillAlpha="0.16"
+        android:pathData="M160,40 A50,50 0 1,1 159.99,40 Z" />
+    <!-- Focus brackets -->
+    <path
+        android:strokeColor="#7DD3FC"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M112,62 L112,46 L128,46 M192,46 L208,46 L208,62 M112,118 L112,134 L128,134 M192,134 L208,134 L208,118" />
+    <!-- Lens -->
+    <path
+        android:strokeColor="#60A5FA"
+        android:strokeWidth="4.5"
+        android:pathData="M160,64 A26,26 0 1,1 159.99,64 Z" />
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M160,79 A11,11 0 1,1 159.99,79 Z" />
+</vector>

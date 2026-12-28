@@ -3,8 +3,9 @@
 > **摘要**：本文档记录对 **哈趣 H3 Ultra 高亮版**（视源 CVTE 主板 `OD.P.DBCF7.MT9660` / Android 13 `userdebug`）的系统级行为审计结果，并提供可复现、可逆的维护方案：
 > 1. 审计发现预装系统应用 `com.zhixin.smarthw`（`uid=1000`）内置 `com.spctv` 组件，会在后台动态拉取原生可执行文件 `com.zhixin.smarthw.monitor` 并持续产生大量非用户触发的上行流量（实测 1.5 小时上行 `171 MB`、单条 UDP 会话 24 分钟上行 `162.7 MiB`）；
 > 2. 补充审计了卸载原厂屏保后每 5 分钟触发 `com.cvte.tv.api.impl` 崩溃与假开机自动对焦的根因（以及 `screen_saver_time=00` 绕过开机强制重置的持久化修复），以及当贝投屏开机自启占用约 `208 MB` RSS 的内存问题；
-> 3. 整理了免拆机、免刷机通过官方工厂菜单启用无线 ADB 的完整流程；
-> 4. 提供跨平台（Windows / Linux / macOS）精简脚本、自动 OTA 禁用方案、纯净桌面替换以及通用的路由器 / DNS 屏蔽清单。
+> 3. 提供一款零联网权限（无 `INTERNET` 权限）的轻量离线设置面板 [apps/projector-settings/](apps/projector-settings/)（`com.haqu.settings`，约 57 KB），直连 CVTE 原生 `ITvApiManager` / `AutoProjector`，无需恢复 OTA 服务即可完成画质、对焦、梯形校正、音频与系统快捷控制；
+> 4. 整理了免拆机、免刷机通过官方工厂菜单启用无线 ADB 的完整流程；
+> 5. 提供跨平台（Windows / Linux / macOS）精简脚本、自动 OTA 禁用方案、纯净桌面替换以及通用的路由器 / DNS 屏蔽清单。
 
 ---
 
@@ -218,7 +219,27 @@ adb -s <PROJECTOR_IP>:5555 shell am start -n app.orchard.tv/.MainActivity
 
 ---
 
-## 6. 路由器 / 网关层补充屏蔽（可选）
+## 6. 零联网离线投影设置面板（`apps/projector-settings/`）
+
+移除原厂桌面与 OTA 组件后，如需一个轻量、无广告、完全离线的日常投影控制入口，仓库内置了自研开源设置面板 [apps/projector-settings/](apps/projector-settings/)（包名 `com.haqu.settings`，编译后约 `57 KB`）：
+
+- **零权限 / 零联网**：`AndroidManifest.xml` 刻意不声明 `android.permission.INTERNET` 及任何敏感权限，100% 本地运行；
+- **直连 CVTE 原生硬件接口**：通过 `cn.cvte.tv.api`（`ITvApiManager`）与 `com.cvte.autoprojector` 实现自动/手动对焦、自动/手动梯形校正与缩放重置、画质/亮度模式、音频输出与常用系统项控制；
+- **接管标准设置入口**：注册 `android.settings.SETTINGS` 等标准 Intent，可直接在第三方桌面（如 Aerial / Projectivy）的「设置」入口呼出，同时保留一键跳转原厂 `com.dangbei.haqusetting`（用于 Wi-Fi / 蓝牙配对）。
+
+### 编译与安装
+
+需本机安装 Android SDK（`build-tools 34.0.0`、`platforms/android-33`）与 JDK 17：
+
+```bash
+cd apps/projector-settings
+./build.sh
+adb -s <PROJECTOR_IP>:5555 install -r build/projector-settings.apk
+```
+
+---
+
+## 7. 路由器 / 网关层补充屏蔽（可选）
 
 如果你的家用路由器支持自定义域名/IP 黑名单，或局域网内有软路由、OpenWrt、AdGuardHome、Pi-hole 等网关/DNS 设备，可以顺手加上以下规则作为网络层补充防护：
 
@@ -228,7 +249,7 @@ adb -s <PROJECTOR_IP>:5555 shell am start -n app.orchard.tv/.MainActivity
 
 ---
 
-## 7. 远程画面查看与键鼠控制（`scrcpy`）
+## 8. 远程画面查看与键鼠控制（`scrcpy`）
 
 开启无线 ADB 后，可在任意桌面系统通过 `scrcpy` 实时查看投影画面并用键盘鼠标操作：
 
@@ -252,7 +273,7 @@ adb -s <PROJECTOR_IP>:5555 shell am start -n app.orchard.tv/.MainActivity
 
 ---
 
-## 8. 精简前后实测对比（冷重启后）
+## 9. 精简前后实测对比（冷重启后）
 
 | 观测维度 | 原始固件状态 | 精简并冷重启后 |
 | :--- | :--- | :--- |

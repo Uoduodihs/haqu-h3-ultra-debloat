@@ -1,0 +1,4 @@
+# Build outputs & local signing keys
+apps/projector-settings/build/
+apps/projector-settings/*.keystore
+.DS_Store
