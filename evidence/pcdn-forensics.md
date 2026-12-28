@@ -132,3 +132,48 @@ on property:sys.usb.config=adb
 on property:persist.sys.usb.config=*
     setprop sys.usb.config ${persist.sys.usb.config}
 ```
+
+---
+
+## 6. 卸载原厂屏保后的 `com.cvte.tv.api.impl` 崩溃链与 `screen_saver_time=00` 持久化绕过
+
+在卸载 `com.dangbei.lerad.screensaver` 后，如果未关闭系统屏保超时（默认 `screen_saver_time=300` 秒），实测设备在闲置 5 分钟后会出现周期性“假开机自动对焦”。
+
+### 故障链路
+
+1. 闲置达到 `screen_saver_time`（默认 300s）后，`com.cvte.tv.api.impl` 中的 `ProjectorKeystoneService` / `CvteScreenSaverManager` 尝试隐式或显式启动原厂屏保 Activity；
+2. 因 `com.dangbei.lerad.screensaver` 已对用户 0 卸载，触发未捕获的 `ActivityNotFoundException`，导致 `com.cvte.tv.api.impl` 进程崩溃并由系统重新拉起；
+3. `com.cvte.tv.api.impl` 重启初始化时会再次触发开机自动对焦逻辑，形成每 5 分钟一次的崩溃与对焦循环。
+
+### 为什么 `screen_saver_time=0` 重启后会失效
+
+对 `com.cvte.tv.api.impl` 的启动逻辑核查发现：
+- `TvApiService.onCreate()` 在每次开机初始化时会读取 `Settings.System.getString(resolver, "screen_saver_time")`；
+- 当检测到 `"0".equals(value)` 时，固件会强行将该值重置回 `"300"`；
+- 而负责判定是否触发屏保的 `CvteScreenSaverManager` 使用 `Integer.parseInt(value)` 将其解析为整数。
+
+### 持久化绕过方案
+
+将 `screen_saver_time` 设为两位零 **`00`**：
+
+```bash
+adb shell settings put system screen_saver_time 00
+```
+
+- 开机时 `"0".equals("00")` 为 `false`，成功绕过 `TvApiService.onCreate()` 的强制重置逻辑，跨冷重启持久化保留；
+- 运行时 `Integer.parseInt("00") == 0`，被 `CvteScreenSaverManager` 正常识别为关闭屏保；
+- 经冷重启实测：`settings get system screen_saver_time` 保持为 `00`，长时闲置无崩溃、无假开机自动对焦。
+
+---
+
+## 7. 投屏组件与系统设置组件边界审计
+
+- **`com.dangbei.screencast`（当贝投屏）与 `com.dangbei.miracast`**：
+  - `com.dangbei.screencast` 在冷开机后即自动常驻后台，在 `2 GB` 内存机型上实测常驻占用约 **`208 MB` RSS**；
+  - 清单中包含录音与联网权限，并存在自更新残留逻辑；
+  - 若日常不依赖内置 AirPlay / DLNA / Miracast 无线投屏，可将这两个包一并执行 `pm uninstall --user 0` 卸载，显著降低开机内存压力。
+- **`com.dangbei.haqusetting`（原厂系统设置）**：
+  - 经权限与组件核查，该包为本机唯一具备 `android.uid.system` 权限的图形化 Wi-Fi 与蓝牙配对入口；
+  - 日常无常驻后台服务与异常外联，**应保留不删**，避免失去图形化配网与蓝牙配对能力。
+- **`com.dangbei.rro.autoprojector`**：
+  - 自动对焦界面资源叠加层（RRO），与 `com.cvte.autoprojector` 配套使用，**应保留不删**。

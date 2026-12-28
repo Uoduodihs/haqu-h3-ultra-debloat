@@ -7,6 +7,7 @@
     .\scripts\debloat.ps1 -TargetIp 192.168.1.100 -DryRun
     .\scripts\debloat.ps1 -TargetIp 192.168.1.100
     .\scripts\debloat.ps1 -TargetIp 192.168.1.100 -KeepLauncher
+    .\scripts\debloat.ps1 -TargetIp 192.168.1.100 -RemoveScreencast
     .\scripts\debloat.ps1 -TargetIp 192.168.1.100 -Restore
 #>
 
@@ -17,6 +18,7 @@ param(
 
     [switch]$DryRun,
     [switch]$KeepLauncher,
+    [switch]$RemoveScreencast,
     [switch]$Restore
 )
 
@@ -46,6 +48,11 @@ $TargetPkgs = @(
 
 $StockLauncher = "com.dangbei.leard.leradlauncher"
 
+$ScreencastPkgs = @(
+    "com.dangbei.screencast",
+    "com.dangbei.miracast"
+)
+
 function Invoke-Adb {
     param([string[]]$AdbArgs)
     if ($DryRun) {
@@ -65,12 +72,13 @@ if ($state -ne "device") {
 
 if ($Restore) {
     Write-Host "==> Restoring system packages for user 0 ..."
-    foreach ($pkg in ($TargetPkgs + $StockLauncher)) {
+    foreach ($pkg in ($TargetPkgs + $ScreencastPkgs + $StockLauncher)) {
         Write-Host "  + restore $pkg"
         Invoke-Adb @("shell", "cmd", "package", "install-existing", $pkg) | Out-Null
     }
     Invoke-Adb @("shell", "settings", "put", "global", "auto_update_system", "1") | Out-Null
     Invoke-Adb @("shell", "settings", "put", "global", "ota_disable_automatic_update", "0") | Out-Null
+    Invoke-Adb @("shell", "settings", "put", "system", "screen_saver_time", "300") | Out-Null
     Write-Host "==> Restore complete. Reboot recommended."
     exit 0
 }
@@ -91,9 +99,13 @@ if (-not $KeepLauncher) {
     }
 }
 
-Write-Host "==> Disabling global auto-update settings ..."
+Write-Host "==> Disabling global auto-update and screensaver timeout ..."
 Invoke-Adb @("shell", "settings", "put", "global", "auto_update_system", "0") | Out-Null
 Invoke-Adb @("shell", "settings", "put", "global", "ota_disable_automatic_update", "1") | Out-Null
+# Use "00" (not "0"): TvApiService.onCreate() resets "0" back to 300 on reboot,
+# while "00" bypasses the string check and parses as Integer.parseInt("00") == 0,
+# preventing com.cvte.tv.api.impl from crashing every 5 min after screensaver removal.
+Invoke-Adb @("shell", "settings", "put", "system", "screen_saver_time", "00") | Out-Null
 
 Write-Host "==> Uninstalling target packages for user 0 ..."
 foreach ($pkg in $TargetPkgs) {
@@ -104,6 +116,20 @@ foreach ($pkg in $TargetPkgs) {
     } else {
         & adb -s $Serial shell pm clear $pkg 2>$null | Out-Null
         & adb -s $Serial shell pm uninstall --user 0 $pkg
+    }
+}
+
+if ($RemoveScreencast) {
+    Write-Host "==> Uninstalling optional screencast packages for user 0 ..."
+    foreach ($pkg in $ScreencastPkgs) {
+        Write-Host "  - $pkg"
+        if ($DryRun) {
+            Write-Host "[DRY-RUN] adb -s $Serial shell pm clear $pkg"
+            Write-Host "[DRY-RUN] adb -s $Serial shell pm uninstall --user 0 $pkg"
+        } else {
+            & adb -s $Serial shell pm clear $pkg 2>$null | Out-Null
+            & adb -s $Serial shell pm uninstall --user 0 $pkg
+        }
     }
 }
 
