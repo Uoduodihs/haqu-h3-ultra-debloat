@@ -227,9 +227,15 @@ adb -s <PROJECTOR_IP>:5555 shell am start -n app.orchard.tv/.MainActivity
 - **直连 CVTE 原生硬件接口**：通过 `cn.cvte.tv.api`（`ITvApiManager`）与 `com.cvte.autoprojector` 实现自动/手动对焦、自动/手动梯形校正与缩放重置、画质/亮度模式、音频输出与常用系统项控制；
 - **接管标准设置入口**：注册 `android.settings.SETTINGS` 等标准 Intent，可直接在第三方桌面（如 Aerial / Projectivy）的「设置」入口呼出，同时保留一键跳转原厂 `com.dangbei.haqusetting`（用于 Wi-Fi / 蓝牙配对）。
 
-### 编译与安装
+### 安装与编译
 
-需本机安装 Android SDK（`build-tools 34.0.0`、`platforms/android-33`）与 JDK 17：
+可直接从 [GitHub Releases](https://github.com/Uoduodihs/haqu-h3-ultra-debloat/releases) 下载预编译的 `projector-settings.apk` 并安装：
+
+```bash
+adb -s <PROJECTOR_IP>:5555 install -r projector-settings.apk
+```
+
+如需自行从源码编译，需本机安装 Android SDK（`build-tools 34.0.0`、`platforms/android-33`）与 JDK 17：
 
 ```bash
 cd apps/projector-settings
